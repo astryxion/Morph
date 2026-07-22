@@ -878,6 +878,11 @@ public class TickHandlerClient
                             info.prevState.entInstance.posX = info.nextState.entInstance.posX = info.player.posX;
                             info.prevState.entInstance.posY = info.nextState.entInstance.posY = info.player.posY;
                             info.prevState.entInstance.posZ = info.nextState.entInstance.posZ = info.player.posZ;
+
+                            // Keep cape physics on player morphs in sync with the real player.
+                            // Morph entities never run AbstractClientPlayer cape updates themselves.
+                            syncPlayerCapePositions(info.prevState.entInstance, info.player);
+                            syncPlayerCapePositions(info.nextState.entInstance, info.player);
                             info.prevState.entInstance.motionX = info.nextState.entInstance.motionX = info.player.motionX;
                             info.prevState.entInstance.motionY = info.nextState.entInstance.motionY = info.player.motionY;
                             info.prevState.entInstance.motionZ = info.nextState.entInstance.motionZ = info.player.motionZ;
@@ -988,6 +993,19 @@ public class TickHandlerClient
             float f3 = ent.rotationYaw;
             float f4 = ent.rotationPitch;
             float f5 = ent.rotationYawHead;
+            float prevF2 = ent.prevRenderYawOffset;
+            float prevF3 = ent.prevRotationYaw;
+            float prevF4 = ent.prevRotationPitch;
+            float prevF5 = ent.prevRotationYawHead;
+            float prevLimb = ent.prevLimbSwingAmount;
+            float limb = ent.limbSwingAmount;
+            boolean wasSneaking = ent.isSneaking();
+
+            double[] capePos = null;
+            if(ent instanceof EntityPlayer)
+            {
+                capePos = savePlayerCapePositions((EntityPlayer)ent);
+            }
 
             GL11.glRotatef(135.0F, 0.0F, 1.0F, 0.0F);
             RenderHelper.enableStandardItemLighting();
@@ -1000,6 +1018,21 @@ public class TickHandlerClient
             ent.rotationYaw = (float)Math.atan((double)(par4 / 40.0F)) * 40.0F;
             ent.rotationPitch = -((float)Math.atan((double)(par5 / 40.0F))) * 20.0F;
             ent.rotationYawHead = ent.renderYawOffset;
+            // Match prev* to current so cape/animation mods don't see a huge one-frame delta.
+            ent.prevRenderYawOffset = ent.renderYawOffset;
+            ent.prevRotationYaw = ent.rotationYaw;
+            ent.prevRotationPitch = ent.rotationPitch;
+            ent.prevRotationYawHead = ent.rotationYawHead;
+            ent.prevLimbSwingAmount = 0.0F;
+            ent.limbSwingAmount = 0.0F;
+            ent.setSneaking(false);
+
+            if(ent instanceof EntityPlayer)
+            {
+                // Pin cape chasing positions to the entity so the cloak hangs still in the preview.
+                stabilizePlayerCapePositions((EntityPlayer)ent);
+            }
+
             GL11.glTranslatef(0.0F, ent.yOffset, 0.0F);
 
             GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
@@ -1010,7 +1043,9 @@ public class TickHandlerClient
             }
 
             float viewY = RenderManager.instance.playerViewY;
-            RenderManager.instance.playerViewY = 180.0F;
+            // Avoid exactly 180.0F — Mo'Bends / 3D Skin Layers treat that as inventory pose and
+            // can leave the live player hunched if they key animation off the player name.
+            RenderManager.instance.playerViewY = 180.5F;
             RenderManager.instance.renderEntityWithPosYaw(ent, 0.0D, 0.0D, 0.0D, 0.0F, 1.0F);
 
             if(ent instanceof EntityDragon)
@@ -1027,6 +1062,18 @@ public class TickHandlerClient
             ent.rotationYaw = f3;
             ent.rotationPitch = f4;
             ent.rotationYawHead = f5;
+            ent.prevRenderYawOffset = prevF2;
+            ent.prevRotationYaw = prevF3;
+            ent.prevRotationPitch = prevF4;
+            ent.prevRotationYawHead = prevF5;
+            ent.prevLimbSwingAmount = prevLimb;
+            ent.limbSwingAmount = limb;
+            ent.setSneaking(wasSneaking);
+
+            if(ent instanceof EntityPlayer && capePos != null)
+            {
+                restorePlayerCapePositions((EntityPlayer)ent, capePos);
+            }
 
             GL11.glPopMatrix();
 
@@ -1301,6 +1348,51 @@ public class TickHandlerClient
             Minecraft.getMinecraft().gameSettings.hideGUI = hideGui;
         }
         forceRender = false;
+    }
+
+    /**
+     * Cape chasing positions on EntityPlayer (MCP keeps SRG names in 1.7.10):
+     * field_71091_bM/N/O = prev; field_71094_bP / field_71095_bQ / field_71085_bR = current.
+     */
+    private static double[] savePlayerCapePositions(EntityPlayer player)
+    {
+        return new double[] {
+                player.field_71091_bM, player.field_71096_bN, player.field_71097_bO,
+                player.field_71094_bP, player.field_71095_bQ, player.field_71085_bR
+        };
+    }
+
+    private static void restorePlayerCapePositions(EntityPlayer player, double[] capePos)
+    {
+        player.field_71091_bM = capePos[0];
+        player.field_71096_bN = capePos[1];
+        player.field_71097_bO = capePos[2];
+        player.field_71094_bP = capePos[3];
+        player.field_71095_bQ = capePos[4];
+        player.field_71085_bR = capePos[5];
+    }
+
+    private static void stabilizePlayerCapePositions(EntityPlayer player)
+    {
+        player.field_71091_bM = player.field_71094_bP = player.posX;
+        player.field_71096_bN = player.field_71095_bQ = player.posY;
+        player.field_71097_bO = player.field_71085_bR = player.posZ;
+    }
+
+    private static void syncPlayerCapePositions(EntityLivingBase morphEnt, EntityPlayer realPlayer)
+    {
+        if(!(morphEnt instanceof EntityPlayer) || realPlayer == null)
+        {
+            return;
+        }
+
+        EntityPlayer morphPlayer = (EntityPlayer)morphEnt;
+        morphPlayer.field_71091_bM = realPlayer.field_71091_bM;
+        morphPlayer.field_71096_bN = realPlayer.field_71096_bN;
+        morphPlayer.field_71097_bO = realPlayer.field_71097_bO;
+        morphPlayer.field_71094_bP = realPlayer.field_71094_bP;
+        morphPlayer.field_71095_bQ = realPlayer.field_71095_bQ;
+        morphPlayer.field_71085_bR = realPlayer.field_71085_bR;
     }
 
     public void selectRadialMenu()

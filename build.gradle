@@ -15,14 +15,24 @@ buildscript {
 
 apply plugin: 'forge'
 
-// Requires iChunUtil to run. Just put iChunUtil-deobf.jar in the /libs/ folder or it won't compile.
-version = "0.9.4"
+// Requires iChunUtil. Put iChunUtil-4.2.3.jar (or deobf) in the /libs/ folder or it won't compile.
+version = "0.9.5"
 group= "morph" // http://maven.apache.org/guides/mini/guide-naming-conventions.html
 archivesBaseName = "Morph-Beta"
 
 minecraft {
     version = "1.7.10-10.13.2.1236"
     runDir = "eclipse"
+}
+
+dependencies {
+    compile fileTree(dir: 'libs', include: ['*.jar'])
+}
+
+jar {
+    manifest {
+        attributes 'FMLAT': 'morph_at.cfg'
+    }
 }
 
 processResources

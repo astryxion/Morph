@@ -1,5 +1,10 @@
-Morph
-====================
+# Morph
+
+Fixes to bugs and crashes that can be encountered when using the original Morph mod for 1.7.10.
+
+**Author:** Astryxion  
+**Credits:** Astryxion, iChun  
+**URL:** https://github.com/astryxion/Morph
 
 Gameplay:
 

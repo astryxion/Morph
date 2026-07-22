@@ -19,7 +19,7 @@ jar xf libs\Morph-Beta-0.9.3.jar morph/common/morph/MorphState.class
 java -cp "build\tools;%ASM%;%ASM_TREE%" PatchMorphState morph\common\morph\MorphState.class build\patched\morph\common\morph\MorphState.class
 if errorlevel 1 exit /b 1
 
-set VERSION=0.9.4
+set VERSION=0.9.5
 if not exist build\libs mkdir build\libs
 copy /y libs\Morph-Beta-0.9.3.jar build\libs\Morph-Beta-%VERSION%.jar >nul
 pushd build\patched

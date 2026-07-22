@@ -3,12 +3,12 @@
   "modid" : "Morph",
   "name" : "Morph",
   "version" : "${version}",
-  "url" : "http://ichun.us/mods/morph/",
-  "credits" : "",
-  "authors": [
-    "iChun"
+  "url" : "https://github.com/astryxion/Morph",
+  "credits" : "Astryxion, iChun",
+  "authorList": [
+    "Astryxion"
   ],
-  "description": "This mod allows you to kill other entities and take their form.",
+  "description": "Fixes to bugs and crashes that can be encountered when using the original Morph mod for 1.7.10",
   "logoFile" : "",
   "updateUrl" : "",
   "parent" : "",
